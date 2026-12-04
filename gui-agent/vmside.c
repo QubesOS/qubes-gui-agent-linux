@@ -1627,7 +1627,7 @@ static void process_xevent_property(Ghandles * g, XID window, XPropertyEvent * e
     else if (ev->atom == g->xembed_info) {
         Atom act_type;
         unsigned long nitems, bytesafter;
-        unsigned char *data;
+        unsigned long *embed_info = NULL;
         int ret, act_fmt;
 
         if (wd->is_docked)
@@ -1635,15 +1635,18 @@ static void process_xevent_property(Ghandles * g, XID window, XPropertyEvent * e
             return;
         ret = XGetWindowProperty(g->display, window, g->xembed_info, 0, 2, False,
                 g->xembed_info, &act_type, &act_fmt, &nitems, &bytesafter,
-                &data);
-        if (ret && act_type == g->xembed_info && nitems == 2) {
-            if (((int*)data)[1] & XEMBED_MAPPED)
+                (unsigned char **)&embed_info);
+        if (ret == Success &&
+            act_type == g->xembed_info &&
+            act_fmt == 32 &&
+            nitems == 2)
+        {
+            if (embed_info[1] & XEMBED_MAPPED)
                 XMapWindow(g->display, window);
             else
                 XUnmapWindow(g->display, window);
         }
-        if (ret == Success && nitems > 0)
-            XFree(data);
+        XFree(embed_info);
     }
 }
 
@@ -1663,7 +1666,7 @@ static void process_xevent_message(Ghandles * g, XClientMessageEvent * ev)
         int mapwindow = 0;
         int normalize_icon_size = 0;
         unsigned long nitems, bytesafter;
-        unsigned char *data;
+        unsigned long *embed_info = NULL;
         XWindowAttributes attr;
         struct genlist *l;
         struct window_data *wd;
@@ -1683,20 +1686,18 @@ static void process_xevent_message(Ghandles * g, XClientMessageEvent * ev)
                     fprintf(stderr, "tray request dock for window 0x%lx\n", w);
                 ret = XGetWindowProperty(g->display, w, g->xembed_info, 0, 2,
                         False, g->xembed_info, &act_type, &act_fmt, &nitems,
-                        &bytesafter, &data);
+                        &bytesafter, (unsigned char**)&embed_info);
                 if (ret != Success) {
                     fprintf(stderr, "failed to get window property, probably window doesn't longer exists\n");
                     return;
                 }
-                if (act_type != g->xembed_info) {
-                    fprintf(stderr, "window 0x%lx havn't proper _XEMBED_INFO property, assuming defaults (workaround for buggy applications)\n", w);
-                }
-                if (act_type == g->xembed_info && nitems == 2) {
-                    mapwindow = ((unsigned long*)data)[1] & XEMBED_MAPPED;
+                if (act_type == g->xembed_info && act_fmt == 32 && nitems == 2) {
+                    mapwindow = embed_info[1] & XEMBED_MAPPED;
                     /* TODO: handle version */
+                } else {
+                    fprintf(stderr, "window 0x%lx has no proper _XEMBED_INFO property, assuming defaults (workaround for buggy applications)\n", w);
                 }
-                if (ret == Success && nitems > 0)
-                    XFree(data);
+                XFree(embed_info);
 
                 ret = XGetWindowAttributes(g->display, w, &attr);
                 if (ret != 1) {
