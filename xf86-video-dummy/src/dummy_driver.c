@@ -906,6 +906,17 @@ qubes_create_pixmap(ScreenPtr pScreen, int width, int height, int depth,
     if (width == 0 || height == 0 || depth == 0)
         return fbCreatePixmap(pScreen, width, height, depth, hint);
 
+    /*
+     * Only window contents are ever sent to the GUI domain:
+     * dump_window_grant_refs() sends the grants of GetWindowPixmap(), which
+     * for a redirected window is a composite backing pixmap.  Glyphs, scratch
+     * pixmaps and client pixmaps (for example the per-frame double buffer of
+     * GTK) never leave this X server, so do not allocate, share, map and
+     * revoke grant pages for each of them.
+     */
+    if (hint != CREATE_PIXMAP_USAGE_BACKING_PIXMAP)
+        return fbCreatePixmap(pScreen, width, height, depth, hint);
+
     pixmap = fbCreatePixmap(pScreen, 0, 0, depth, hint);
     if (pixmap == NULL)
         return NULL;
