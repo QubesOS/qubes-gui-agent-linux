@@ -1,0 +1,87 @@
+/*
+ * X server (and gbm, glamor, libxengnttab) functions that dummy_driver.c
+ * uses outside of the pixmap code under test.  The test must not call any of
+ * them.
+ */
+#include <stdio.h>
+#include <stdlib.h>
+
+#define UNUSED_STUB(name)                                       \
+    void name(void);                                            \
+    void name(void)                                             \
+    {                                                           \
+        printf("unexpected call to %s()\n", #name);             \
+        abort();                                                \
+    }
+
+UNUSED_STUB(DUMMYCursorInit)
+UNUSED_STUB(ErrorF)
+UNUSED_STUB(FatalError)
+UNUSED_STUB(MakeAtom)
+UNUSED_STUB(RRChangeOutputProperty)
+UNUSED_STUB(RRConfigureOutputProperty)
+UNUSED_STUB(ValidAtom)
+UNUSED_STUB(XNFcallocarray)
+UNUSED_STUB(dixChangeWindowProperty)
+UNUSED_STUB(fbGlyphs)
+UNUSED_STUB(fbPictureInit)
+UNUSED_STUB(fbScreenInit)
+UNUSED_STUB(gbm_bo_create)
+UNUSED_STUB(gbm_bo_destroy)
+UNUSED_STUB(glamor_egl_create_textured_pixmap_from_gbm_bo)
+UNUSED_STUB(glamor_egl_get_gbm_device)
+UNUSED_STUB(glamor_egl_init)
+UNUSED_STUB(glamor_init)
+UNUSED_STUB(glamor_xv_init)
+UNUSED_STUB(miClearVisualTypes)
+UNUSED_STUB(miCreateDefColormap)
+UNUSED_STUB(miDCInitialize)
+UNUSED_STUB(miGetDefaultVisualMask)
+UNUSED_STUB(miSetPixmapDepths)
+UNUSED_STUB(miSetVisualTypes)
+UNUSED_STUB(xengntshr_open)
+UNUSED_STUB(xf86AddDriver)
+UNUSED_STUB(xf86AddEntityToScreen)
+UNUSED_STUB(xf86AllocateScreen)
+UNUSED_STUB(xf86ClaimNoSlot)
+UNUSED_STUB(xf86CollectOptions)
+UNUSED_STUB(xf86CrtcConfigInit)
+UNUSED_STUB(xf86CrtcCreate)
+UNUSED_STUB(xf86CrtcScreenInit)
+UNUSED_STUB(xf86CrtcSetSizeRange)
+UNUSED_STUB(xf86DestroyCursorInfoRec)
+UNUSED_STUB(xf86GetBppFromDepth)
+UNUSED_STUB(xf86GetEntityInfo)
+UNUSED_STUB(xf86GetOptValBool)
+UNUSED_STUB(xf86GetOptValInteger)
+UNUSED_STUB(xf86GetOptValString)
+UNUSED_STUB(xf86GetPointerScreenFuncs)
+UNUSED_STUB(xf86HandleColormaps)
+UNUSED_STUB(xf86InitFBManager)
+UNUSED_STUB(xf86InitialConfiguration)
+UNUSED_STUB(xf86IsUnblank)
+UNUSED_STUB(xf86LoadSubModule)
+UNUSED_STUB(xf86MatchDevice)
+UNUSED_STUB(xf86ModesAdd)
+UNUSED_STUB(xf86OutputCreate)
+UNUSED_STUB(xf86OutputUseScreenMonitor)
+UNUSED_STUB(xf86PrintChipsets)
+UNUSED_STUB(xf86PrintDepthBpp)
+UNUSED_STUB(xf86PrintModes)
+UNUSED_STUB(xf86ProcessOptions)
+UNUSED_STUB(xf86PruneDriverModes)
+UNUSED_STUB(xf86SetBackingStore)
+UNUSED_STUB(xf86SetBlackWhitePixels)
+UNUSED_STUB(xf86SetCrtcForModes)
+UNUSED_STUB(xf86SetDefaultVisual)
+UNUSED_STUB(xf86SetDepthBpp)
+UNUSED_STUB(xf86SetDesiredModes)
+UNUSED_STUB(xf86SetDpi)
+UNUSED_STUB(xf86SetGamma)
+UNUSED_STUB(xf86SetSilkenMouse)
+UNUSED_STUB(xf86SetWeight)
+UNUSED_STUB(xf86ShowUnusedOptions)
+UNUSED_STUB(xf86TokenToString)
+UNUSED_STUB(xf86ValidateModes)
+UNUSED_STUB(xf86XVScreenInit)
+UNUSED_STUB(xf86_qubes_pixmap_register_private)
