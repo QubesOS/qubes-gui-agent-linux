@@ -903,7 +903,13 @@ qubes_create_pixmap(ScreenPtr pScreen, int width, int height, int depth,
     size_t bytes_per_line;
     size_t size;
 
-    if (width == 0 || height == 0 || depth == 0)
+    /*
+     * The GUI daemon only maps window pixmaps (see dump_window_grant_refs()
+     * in xf86-input-mfndev), which Composite allocates as backing pixmaps.
+     * Other pixmaps don't need grant pages.
+     */
+    if (width == 0 || height == 0 || depth == 0 ||
+        hint != CREATE_PIXMAP_USAGE_BACKING_PIXMAP)
         return fbCreatePixmap(pScreen, width, height, depth, hint);
 
     pixmap = fbCreatePixmap(pScreen, 0, 0, depth, hint);
