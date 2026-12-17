@@ -62,13 +62,17 @@ package_qubes-vm-gui() {
     'python-xcffib'
     'libpng'
     'libunistring'
-    # Xorg dependencies are on specific ABI versions: https://www.x.org/wiki/XorgModuleABIVersions/
-    # These can also be verified with pacman -Qi xorg-server (Provides)
-    # There is however a discrepancy if verifying via pkg-config --variable abi_videodrv xorg-server
-    'X-ABI-VIDEODRV_VERSION<=25.2'
-    'X-ABI-XINPUT_VERSION<=24.4'
-    'X-ABI-EXTENSION_VERSION=10.0'
     )
+    # Match the Xorg headers used to build the modules.
+    local abi version
+    for abi in videodrv xinput extension; do
+        version=$(pkg-config --variable="abi_$abi" xorg-server) || return 1
+        if [[ ! $version =~ ^[0-9]+\.[0-9]+$ ]]; then
+            echo "Invalid Xorg abi_$abi: $version" >&2
+            return 1
+        fi
+        depends+=("X-ABI-${abi^^}_VERSION=$version")
+    done
     install="archlinux/PKGBUILD.install"
 
     cd "${_pkgnvr}"
