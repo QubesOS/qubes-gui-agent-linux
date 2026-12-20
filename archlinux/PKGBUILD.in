@@ -1,6 +1,6 @@
 # Maintainer: Frédéric Pierret (fepitre) <frederic@invisiblethingslab.com>
 
-pkgname=(qubes-vm-gui qubes-vm-pulseaudio pipewire-qubes)
+pkgname=(qubes-vm-gui qubes-vm-pulseaudio pipewire-qubes qubes-vulkan-driver)
 pkgver=@VERSION@
 pkgrel=@REL@
 pkgdesc="The Qubes GUI Agent for AppVMs"
@@ -121,4 +121,17 @@ package_pipewire-qubes () {
         LIBDIR=/usr/lib \
         USRLIBDIR=/usr/lib \
         SYSLIBDIR=/usr/lib
+}
+
+# Packages such as zed or steam depend on the virtual vulkan-driver. Without
+# this package pacman offers nvidia-utils by default, which breaks Xorg in
+# qubes (QubesOS/qubes-issues#10763). pacman lists providers in repository
+# order and defaults to the first one, and the Qubes repository comes first,
+# so this becomes the default. It is installed only when something needs
+# vulkan-driver; another provider can still be chosen at the prompt.
+# Keep the package-wide arch: qubes-builderv2 expects it for all packages.
+package_qubes-vulkan-driver() {
+    pkgdesc="Default Vulkan driver for qubes: Mesa's software renderer (lavapipe)"
+    depends=('vulkan-swrast')
+    provides=('vulkan-driver')
 }
