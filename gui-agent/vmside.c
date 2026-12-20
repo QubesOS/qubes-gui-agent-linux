@@ -1003,18 +1003,22 @@ static void send_window_state(Ghandles * g, XID window)
 {
     int ret;
     unsigned i;
-    Atom *state_list;
+    Atom *state_list = NULL;
     Atom act_type;
     int act_fmt;
     unsigned long nitems, bytesleft;
     struct msg_hdr hdr;
     struct msg_window_flags flags;
 
-    /* FIXME: only first 10 elements are parsed */
-    ret = XGetWindowProperty(g->display, window, g->net_wm_state, 0, 10,
+    ret = XGetWindowProperty(g->display, window, g->net_wm_state, 0, 1000 + 1,
             False, XA_ATOM, &act_type, &act_fmt, &nitems, &bytesleft, (unsigned char**)&state_list);
-    if (ret != Success)
-        return;
+    if (ret != Success ||
+        (nitems > 0 && (act_type != XA_ATOM || act_fmt != 32)) ||
+        nitems > 1000)
+    {
+        fprintf(stderr, "%s: failed to get _NET_WM_STATE for 0x%lx\n", __func__, window);
+        goto ret;
+    }
 
     flags.flags_set = 0;
     flags.flags_unset = 0;
@@ -1024,6 +1028,7 @@ static void send_window_state(Ghandles * g, XID window)
     hdr.window = window;
     hdr.type = MSG_WINDOW_FLAGS;
     write_message(g->vchan, hdr, flags);
+ret:
     XFree(state_list);
 }
 
@@ -1622,7 +1627,7 @@ static void process_xevent_property(Ghandles * g, XID window, XPropertyEvent * e
     else if (ev->atom == g->xembed_info) {
         Atom act_type;
         unsigned long nitems, bytesafter;
-        unsigned char *data;
+        unsigned long *embed_info = NULL;
         int ret, act_fmt;
 
         if (wd->is_docked)
@@ -1630,15 +1635,18 @@ static void process_xevent_property(Ghandles * g, XID window, XPropertyEvent * e
             return;
         ret = XGetWindowProperty(g->display, window, g->xembed_info, 0, 2, False,
                 g->xembed_info, &act_type, &act_fmt, &nitems, &bytesafter,
-                &data);
-        if (ret && act_type == g->xembed_info && nitems == 2) {
-            if (((int*)data)[1] & XEMBED_MAPPED)
+                (unsigned char **)&embed_info);
+        if (ret == Success &&
+            act_type == g->xembed_info &&
+            act_fmt == 32 &&
+            nitems == 2)
+        {
+            if (embed_info[1] & XEMBED_MAPPED)
                 XMapWindow(g->display, window);
             else
                 XUnmapWindow(g->display, window);
         }
-        if (ret == Success && nitems > 0)
-            XFree(data);
+        XFree(embed_info);
     }
 }
 
@@ -1658,7 +1666,7 @@ static void process_xevent_message(Ghandles * g, XClientMessageEvent * ev)
         int mapwindow = 0;
         int normalize_icon_size = 0;
         unsigned long nitems, bytesafter;
-        unsigned char *data;
+        unsigned long *embed_info = NULL;
         XWindowAttributes attr;
         struct genlist *l;
         struct window_data *wd;
@@ -1678,20 +1686,18 @@ static void process_xevent_message(Ghandles * g, XClientMessageEvent * ev)
                     fprintf(stderr, "tray request dock for window 0x%lx\n", w);
                 ret = XGetWindowProperty(g->display, w, g->xembed_info, 0, 2,
                         False, g->xembed_info, &act_type, &act_fmt, &nitems,
-                        &bytesafter, &data);
+                        &bytesafter, (unsigned char**)&embed_info);
                 if (ret != Success) {
                     fprintf(stderr, "failed to get window property, probably window doesn't longer exists\n");
                     return;
                 }
-                if (act_type != g->xembed_info) {
-                    fprintf(stderr, "window 0x%lx havn't proper _XEMBED_INFO property, assuming defaults (workaround for buggy applications)\n", w);
-                }
-                if (act_type == g->xembed_info && nitems == 2) {
-                    mapwindow = ((unsigned long*)data)[1] & XEMBED_MAPPED;
+                if (act_type == g->xembed_info && act_fmt == 32 && nitems == 2) {
+                    mapwindow = embed_info[1] & XEMBED_MAPPED;
                     /* TODO: handle version */
+                } else {
+                    fprintf(stderr, "window 0x%lx has no proper _XEMBED_INFO property, assuming defaults (workaround for buggy applications)\n", w);
                 }
-                if (ret == Success && nitems > 0)
-                    XFree(data);
+                XFree(embed_info);
 
                 ret = XGetWindowAttributes(g->display, w, &attr);
                 if (ret != 1) {
@@ -2680,8 +2686,8 @@ static void handle_window_flags(Ghandles *g, XID winid)
 {
     int ret, j, changed;
     unsigned i;
-    Atom *state_list;
-    Atom new_state_list[12];
+    Atom *state_list = NULL;
+    Atom *new_state_list = NULL;
     Atom act_type;
     int act_fmt;
     uint32_t tmp_flag;
@@ -2689,12 +2695,21 @@ static void handle_window_flags(Ghandles *g, XID winid)
     struct msg_window_flags msg_flags;
     read_data(g->vchan, (char *) &msg_flags, sizeof(msg_flags));
 
-    /* FIXME: only first 10 elements are parsed */
-    ret = XGetWindowProperty(g->display, winid, g->net_wm_state, 0, 10,
+    ret = XGetWindowProperty(g->display, winid, g->net_wm_state, 0, 1000 + 1,
             False, XA_ATOM, &act_type, &act_fmt, &nitems, &bytesleft, (unsigned char**)&state_list);
-    if (ret != Success)
-        return;
+    if (ret != Success ||
+        (nitems > 0 && (act_type != XA_ATOM || act_fmt != 32)) ||
+        nitems > 1000)
+    {
+        fprintf(stderr, "%s: failed to get _NET_WM_STATE for 0x%lx\n", __func__, winid);
+        goto ret;
+    }
 
+    new_state_list = calloc(nitems + 3, sizeof(new_state_list[0]));
+    if (new_state_list == NULL) {
+        fprintf(stderr, "%s: malloc failed\n", __func__);
+        goto ret;
+    }
     j = 0;
     changed = 0;
     for (i=0; i < nitems; i++) {
@@ -2710,7 +2725,6 @@ static void handle_window_flags(Ghandles *g, XID winid)
         /* copy flag to new set */
         new_state_list[j++] = state_list[i];
     }
-    XFree(state_list);
     /* set new elements */
     if (msg_flags.flags_set & WINDOW_FLAG_FULLSCREEN)
         new_state_list[j++] = g->wm_state_fullscreen;
@@ -2722,10 +2736,12 @@ static void handle_window_flags(Ghandles *g, XID winid)
     if (msg_flags.flags_set)
         changed = 1;
 
-    if (!changed)
-        return;
+    if (changed)
+        XChangeProperty(g->display, winid, g->net_wm_state, XA_ATOM, 32, PropModeReplace, (unsigned char *)new_state_list, j);
 
-    XChangeProperty(g->display, winid, g->net_wm_state, XA_ATOM, 32, PropModeReplace, (unsigned char *)new_state_list, j);
+ret:
+    XFree(state_list);
+    free(new_state_list);
 }
 
 static void handle_message(Ghandles * g)
