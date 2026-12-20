@@ -2630,7 +2630,8 @@ static void handle_clipboard_data(Ghandles * g, XID UNUSED(winid),
 {
     if (g->clipboard_data)
         free(g->clipboard_data);
-    // qubes_guid will not bother to send len==-1, really
+    if (len > MAX_CLIPBOARD_BUFFER_SIZE)
+        errx(1, "invalid MSG_CLIPBOARD_DATA length %u", len);
     g->clipboard_data = malloc(len + 1);
     if (!g->clipboard_data) {
         perror("malloc");
