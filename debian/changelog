@@ -1,3 +1,24 @@
+qubes-gui-agent (4.3.22-1) unstable; urgency=medium
+
+  [ hippalectryon ]
+  * pipewire: fix target buffer fill key names in 30_qubes.conf
+
+  [ heinrich5991 ]
+  * `qubes-gui-runuser` takes arg0 as an argument
+
+  [ Marek Marczykowski-Górecki ]
+  * Wait for render node for hardware rendering case
+
+  [ hippalectryon ]
+  * pipewire: run main-thread work through a main loop event
+  * Start xfsettingsd without gvfs in minimal-usbvm
+
+  [ Janik Besendorf ]
+  * archlinux: add qubes-vulkan-driver as default vulkan-driver provider
+  * archlinux: derive Xorg module ABI dependencies from pkg-config
+
+ -- Marek Marczykowski-Górecki <marmarek@invisiblethingslab.com>  Mon, 21 Dec 2026 00:01:38 +0100
+
 qubes-gui-agent (4.3.21-1) unstable; urgency=medium
 
   [ etwk ]
