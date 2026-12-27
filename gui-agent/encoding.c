@@ -45,6 +45,9 @@ static int validate_utf8_char(unsigned char *untrusted_c) {
     if (*untrusted_c <= 0x7F) {
         return 1;
     } else if (*untrusted_c >= 0xC2 && *untrusted_c <= 0xDF) {
+        if (*untrusted_c == 0xC2 && untrusted_c[1] >= 0x80 &&
+                untrusted_c[1] <= 0x9F)
+            return 0; /* C1 control character */
         total_size = 2;
         tails_count = 1;
     } else switch (*untrusted_c) {
@@ -89,6 +92,7 @@ static int validate_utf8_char(unsigned char *untrusted_c) {
             break;
         case 0xF4:
             untrusted_c++;
+            total_size = 4;
             if (*untrusted_c >= 0x80 && *untrusted_c <= 0x8F)
                 tails_count = 2;
             else

@@ -1530,7 +1530,7 @@ static void process_xevent_selection_req(Ghandles * g,
         resp.property = req->property;
     }
     if (req->target == XA_STRING)
-        convert_style = XTextStyle;
+        convert_style = XStringStyle;
     else if (req->target == g->compound_text)
         convert_style = XCompoundTextStyle;
     else if (req->target == g->utf8_string_atom)
@@ -1547,13 +1547,21 @@ static void process_xevent_selection_req(Ghandles * g,
         // We don’t return immediately because users might (reasonably)
         // assume that any sensitive data previously on the clipboard
         // (such as passwords) has been overwritten.
-        if (convert_style == XUTF8StringStyle &&
-            !is_valid_clipboard_string_from_vm((unsigned char *)g->clipboard_data))
+        if (!is_valid_clipboard_string_from_vm((unsigned char *)g->clipboard_data))
             fputs("Invalid clipboard data from VM\n", stderr);
         else
             ptr[0] = (char *) g->clipboard_data;
-        if (!XStringListToTextProperty(ptr, 1, &ct)) {
-            fputs("Out of memory in Xutf8TextListToTextProperty()\n", stderr);
+        // XA_STRING and COMPOUND_TEXT are not UTF-8, so convert them with
+        // Xutf8TextListToTextProperty(); copying UTF-8 bytes verbatim would
+        // turn continuation bytes 0x80..0x9F into C1 controls for ICCCM clients.
+        if (convert_style == XUTF8StringStyle) {
+            if (!XStringListToTextProperty(ptr, 1, &ct)) {
+                fputs("Out of memory in XStringListToTextProperty()\n", stderr);
+                return;
+            }
+        } else if (Xutf8TextListToTextProperty(g->display, ptr, 1,
+                    convert_style, &ct) < 0) {
+            fputs("Failed in Xutf8TextListToTextProperty()\n", stderr);
             return;
         }
         ct.encoding = req->target;
